@@ -115,16 +115,11 @@ bool IsValidKey(absl::string_view name) {
 }
 
 std::string CreateIPCKey() {
-  // key is 128 bit
-  std::string buf;
-  if constexpr (port::IsWindows()) {
-    const std::string sid = SystemUtil::GetUserSidAsString();
-    buf = internal::UnverifiedSHA1::MakeDigest(sid);
-  } else {
-    // get 128 bit key: Note that collision will happen.
-    Random random;
-    buf = random.ByteString(16);
-  }
+  // key is 128 bit (16 bytes -> 32 hex chars)
+  // Note: Previously Windows used SHA1(SID) which produced 20 bytes (40 hex
+  // chars), but kKeySize expects 32 chars. Now unified to use random 16 bytes.
+  Random random;
+  const std::string buf = random.ByteString(16);
 
   // escape
   std::string value;
