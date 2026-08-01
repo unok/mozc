@@ -108,7 +108,7 @@ TEST_F(RewriterTest, CommandRewriterAvailability) {
     seg->set_key("こまんど");
     candidate->value = "コマンド";
     EXPECT_TRUE(GetRewriter()->Rewrite(request, &segments));
-    EXPECT_EQ(CommandCandidatesSize(*seg), kHasCommandRewriter ? 2 : 0);
+    EXPECT_EQ(CommandCandidatesSize(*seg), (kHasCommandRewriter ? 2 : 0) + 1);  // myime: word registration.
     seg->clear_candidates();
   }
 
@@ -117,7 +117,7 @@ TEST_F(RewriterTest, CommandRewriterAvailability) {
     seg->set_key("さじぇすと");
     candidate->value = "サジェスト";
     EXPECT_TRUE(GetRewriter()->Rewrite(request, &segments));
-    EXPECT_EQ(CommandCandidatesSize(*seg), kHasCommandRewriter ? 1 : 0);
+    EXPECT_EQ(CommandCandidatesSize(*seg), (kHasCommandRewriter ? 1 : 0) + 1);  // myime: word registration.
     seg->clear_candidates();
   }
 }
