@@ -72,6 +72,7 @@ class AzooKeyDllLoader {
   using FreeStringFunc = void (*)(const char*);
   using SetZenzaiEnabledFunc = void (*)(bool);
   using SetZenzaiUseGpuFunc = void (*)(bool);
+  using SetZenzaiGpuDeviceFunc = void (*)(const char*);
   using SetZenzaiInferenceLimitFunc = void (*)(int);
   using SetZenzaiWeightPathFunc = void (*)(const char*);
   using SetTypoCorrectionEnabledFunc = void (*)(bool);
@@ -87,6 +88,7 @@ class AzooKeyDllLoader {
   FreeStringFunc FreeString = nullptr;
   SetZenzaiEnabledFunc SetZenzaiEnabled = nullptr;
   SetZenzaiUseGpuFunc SetZenzaiUseGpu = nullptr;
+  SetZenzaiGpuDeviceFunc SetZenzaiGpuDevice = nullptr;
   SetZenzaiInferenceLimitFunc SetZenzaiInferenceLimit = nullptr;
   SetZenzaiWeightPathFunc SetZenzaiWeightPath = nullptr;
   SetTypoCorrectionEnabledFunc SetTypoCorrectionEnabled = nullptr;
@@ -210,6 +212,8 @@ class AzooKeyDllLoader {
         GetProcAddress(dll_handle_, "FreeString"));
     SetZenzaiEnabled = reinterpret_cast<SetZenzaiEnabledFunc>(
         GetProcAddress(dll_handle_, "SetZenzaiEnabled"));
+    SetZenzaiGpuDevice = reinterpret_cast<SetZenzaiGpuDeviceFunc>(
+        GetProcAddress(dll_handle_, "SetZenzaiGpuDevice"));
     SetZenzaiUseGpu = reinterpret_cast<SetZenzaiUseGpuFunc>(
         GetProcAddress(dll_handle_, "SetZenzaiUseGpu"));
     SetZenzaiInferenceLimit = reinterpret_cast<SetZenzaiInferenceLimitFunc>(
@@ -258,6 +262,7 @@ class AzooKeyDllLoader {
     FreeString = nullptr;
     SetZenzaiEnabled = nullptr;
     SetZenzaiUseGpu = nullptr;
+    SetZenzaiGpuDevice = nullptr;
     SetZenzaiInferenceLimit = nullptr;
     SetZenzaiWeightPath = nullptr;
     SetTypoCorrectionEnabled = nullptr;
@@ -465,6 +470,11 @@ AzooKeyImmutableConverter::AzooKeyImmutableConverter(const AzooKeyConfig& config
     WriteAzooKeyEngineStateToRegistry(AzooKeyEngineState::kDllLoadFailed,
                                       loader.LoadError(), AzooKeyStatus());
     return;
+  }
+
+  // Apply before initialization, which can schedule model warm-up.
+  if (loader.SetZenzaiGpuDevice) {
+    loader.SetZenzaiGpuDevice(config_.zenzai_gpu_device.c_str());
   }
 
   // Initialize via fine-grained API for better control

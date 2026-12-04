@@ -1168,6 +1168,17 @@ mozc_cc_library(
     deps = ["//base:file_util"],
 )
 
+mozc_cc_test(
+    name = "engine_config_test",
+    size = "small",
+    srcs = ["engine_config_test.cc"],
+    env = {"MYIME_HERMETIC_TEST": "1"},
+    deps = [
+        ":engine_config",
+        "//testing:gunit_main",
+    ],
+)
+
 # AzooKey candidate parser and segment builder
 mozc_cc_library(
     name = "azookey_candidate_parser",

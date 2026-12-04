@@ -120,6 +120,7 @@ absl::Status Engine::Init(std::unique_ptr<engine::Modules> modules) {
     config.memory_path = GetAzooKeyMemoryPath();
     config.zenzai_enabled = IsZenzaiEnabled();
     config.zenzai_use_gpu = IsZenzaiGpuEnabled();
+    config.zenzai_gpu_device = GetZenzaiGpuDevice();
     config.zenzai_inference_limit = GetZenzaiInferenceLimit();
     config.zenzai_weight_path = GetZenzaiWeightPath();
 

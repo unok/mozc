@@ -36,6 +36,7 @@ struct AzooKeyConfig {
   std::string memory_path;
   bool zenzai_enabled = true;  // Default: AzooKey with Zenzai
   bool zenzai_use_gpu = false;
+  std::string zenzai_gpu_device;
   int zenzai_inference_limit = 10;
   std::string zenzai_weight_path;
 };
