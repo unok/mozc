@@ -288,6 +288,10 @@ bool IsZenzaiGpuEnabled() {
 #endif
 }
 
+std::string GetZenzaiGpuDevice() {
+  return internal::WideToUtf8(internal::ReadHkcuMozcString(L"ZenzaiGpuDevice"));
+}
+
 std::wstring GetPassthroughImeOffKeys() {
 #ifdef _WIN32
   return internal::ReadHkcuMozcString(L"PassthroughImeOffKeys");

@@ -88,6 +88,8 @@ class ConfigDialog : public QDialog, private Ui::ConfigDialog {
   bool GetZenzaiEnabledCheckBox() const;
   void SetZenzaiUseGpuCheckBox();
   bool GetZenzaiUseGpuCheckBox() const;
+  void SetZenzaiGpuDeviceField();
+  bool GetZenzaiGpuDeviceField() const;
   void SetTypoCorrectionCheckBox();
   bool GetTypoCorrectionCheckBox() const;
   void SetIdleResuggestCheckBox();

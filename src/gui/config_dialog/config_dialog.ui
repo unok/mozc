@@ -271,6 +271,19 @@
                 </widget>
                </item>
                <item>
+                <widget class="QLabel" name="zenzaiGpuDeviceLabel">
+                 <property name="text">
+                  <string>GPU device (name or part of it; empty = all GPUs)</string>
+                 </property>
+                 <property name="buddy">
+                  <cstring>zenzaiGpuDeviceLineEdit</cstring>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLineEdit" name="zenzaiGpuDeviceLineEdit"/>
+               </item>
+               <item>
                 <widget class="QCheckBox" name="typoCorrectionCheckBox">
                  <property name="text">
                   <string>Typo correction candidates</string>
@@ -1979,6 +1992,8 @@
   <tabstop>selectionShortcutModeComboBox</tabstop>
   <tabstop>numpadCharacterFormComboBox</tabstop>
   <tabstop>zenzaiEnabledCheckBox</tabstop>
+  <tabstop>zenzaiUseGpuCheckBox</tabstop>
+  <tabstop>zenzaiGpuDeviceLineEdit</tabstop>
   <tabstop>typoCorrectionCheckBox</tabstop>
   <tabstop>idleResuggestCheckBox</tabstop>
   <tabstop>typoCorrectionUseAiCheckBox</tabstop>

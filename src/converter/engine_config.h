@@ -89,6 +89,9 @@ bool IsTypoCorrectionUseAiEnabled();
 // MYIME_AZOOKEY_ZENZAI_GPU is exactly "1".
 bool IsZenzaiGpuEnabled();
 
+// Reads ZenzaiGpuDevice as UTF-8. Empty means all GPUs. Empty in hermetic mode.
+std::string GetZenzaiGpuDevice();
+
 // Reads the PassthroughImeOffKeys REG_SZ value under HKCU\Software\Mozc.
 std::wstring GetPassthroughImeOffKeys();
 

@@ -31,6 +31,7 @@
 #include "gui/config_dialog/config_dialog.h"
 
 #include <QHeaderView>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QSignalBlocker>
 #include <QTableWidget>
@@ -277,6 +278,13 @@ ConfigDialog::ConfigDialog()
                      }
                    });
 
+  QObject::connect(zenzaiUseGpuCheckBox, &QCheckBox::toggled,
+                   zenzaiGpuDeviceLineEdit, &QWidget::setEnabled);
+  QObject::connect(zenzaiUseGpuCheckBox, &QCheckBox::toggled,
+                   zenzaiGpuDeviceLabel, &QWidget::setEnabled);
+  QObject::connect(zenzaiGpuDeviceLineEdit, &QLineEdit::textChanged, this,
+                   &ConfigDialog::EnableApplyButton);
+
   // Event handlers to enable 'Apply' button.
   Connect(findChildren<QPushButton*>(), SIGNAL(clicked()), this,
           SLOT(EnableApplyButton()));
@@ -454,6 +462,11 @@ bool ConfigDialog::Update() {
                           tr("Failed to update Zenzai GPU setting"));
     return false;
   }
+  if (!GetZenzaiGpuDeviceField()) {
+    QMessageBox::critical(this, windowTitle(),
+                          tr("Failed to update Zenzai GPU device setting"));
+    return false;
+  }
   if (!GetTypoCorrectionCheckBox()) {
     QMessageBox::critical(this, windowTitle(),
                           tr("Failed to update typo correction setting"));
@@ -524,6 +537,13 @@ void ConfigDialog::SetZenzaiEnabledCheckBox() {
 
 void ConfigDialog::SetZenzaiUseGpuCheckBox() {
   zenzaiUseGpuCheckBox->setChecked(IsZenzaiGpuEnabled());
+}
+
+void ConfigDialog::SetZenzaiGpuDeviceField() {
+  zenzaiGpuDeviceLineEdit->setText(QString::fromUtf8(GetZenzaiGpuDevice().c_str()));
+  const bool enabled = zenzaiUseGpuCheckBox->isChecked();
+  zenzaiGpuDeviceLineEdit->setEnabled(enabled);
+  zenzaiGpuDeviceLabel->setEnabled(enabled);
 }
 
 void ConfigDialog::SetTypoCorrectionCheckBox() {
@@ -667,6 +687,37 @@ bool ConfigDialog::GetZenzaiUseGpuCheckBox() const {
   RegCloseKey(hKey);
   if (result != ERROR_SUCCESS) {
     LOG(ERROR) << "RegSetValueExW(ZenzaiUseGpu) failed: " << result;
+    return false;
+  }
+#endif  // _WIN32
+  return true;
+}
+
+bool ConfigDialog::GetZenzaiGpuDeviceField() const {
+#ifdef _WIN32
+  HKEY key;
+  LONG result = RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\Mozc", 0,
+                               nullptr, 0, KEY_SET_VALUE, nullptr, &key,
+                               nullptr);
+  if (result != ERROR_SUCCESS) {
+    LOG(ERROR) << "RegCreateKeyExW(Software\\Mozc) failed: " << result;
+    return false;
+  }
+  const std::wstring value = zenzaiGpuDeviceLineEdit->text().toStdWString();
+  if (value.empty()) {
+    result = RegDeleteValueW(key, L"ZenzaiGpuDevice");
+    if (result == ERROR_FILE_NOT_FOUND) {
+      result = ERROR_SUCCESS;
+    }
+  } else {
+    result = RegSetValueExW(
+        key, L"ZenzaiGpuDevice", 0, REG_SZ,
+        reinterpret_cast<const BYTE*>(value.c_str()),
+        static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t)));
+  }
+  RegCloseKey(key);
+  if (result != ERROR_SUCCESS) {
+    LOG(ERROR) << "Writing ZenzaiGpuDevice failed: " << result;
     return false;
   }
 #endif  // _WIN32
@@ -841,6 +892,7 @@ void ConfigDialog::ConvertFromProto(const config::Config& config) {
   SET_COMBOBOX(keymapSettingComboBox, SessionKeymap, session_keymap);
   SetZenzaiEnabledCheckBox();
   SetZenzaiUseGpuCheckBox();
+  SetZenzaiGpuDeviceField();
   SetTypoCorrectionCheckBox();
   SetIdleResuggestCheckBox();
   SetTypoCorrectionUseAiCheckBox();
