@@ -124,7 +124,7 @@ class MergerRewriter : public RewriterInterface {
                   converter::Candidate::LAUNCH_WORD_REGISTER_DIALOG) {
             kept_word_register_candidates.push_back(c);
           } else if (c.attributes &
-                     converter::Attribute::SPELLING_CORRECTION) {
+                     converter::Attribute::READING_CORRECTION) {
             kept_corrections.push_back(c);
           }
         }

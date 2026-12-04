@@ -317,6 +317,7 @@ mozc_cc_library(
     hdrs = ["user_dictionary_util.h"],
     visibility = [
         "//client/user_dictionary:__pkg__",
+        "//converter:__pkg__",  # myime: azookey_user_dictionary
         "//gui/base:__pkg__",
         "//gui/dictionary_tool:__pkg__",
         "//gui/word_register_dialog:__pkg__",

@@ -404,7 +404,6 @@ mozc_cc_test(
         "dictionary_predictor_myime_test.cc",
     ],
     deps = [
-        ":dictionary_prediction_aggregator",
         ":dictionary_predictor",
         ":realtime_decoder",
         ":result",

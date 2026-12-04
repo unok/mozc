@@ -113,7 +113,7 @@ bool IsMixedConversionEnabled(const ConversionRequest& request) {
   return request.request().mixed_conversion();
 }
 
-constexpr size_t kMaxSpellingCorrectionCandidatesToAppend = 3;
+constexpr size_t kMaxReadingCorrectionCandidatesToAppend = 3;
 
 bool ContainsCandidate(absl::Span<const Result> results,
                        const Result& candidate) {
@@ -122,27 +122,27 @@ bool ContainsCandidate(absl::Span<const Result> results,
   });
 }
 
-std::vector<Result> CollectSpellingCorrectionCandidates(
+std::vector<Result> CollectReadingCorrectionCandidates(
     absl::Span<const Result> results) {
-  std::vector<Result> spelling_correction_results;
+  std::vector<Result> reading_correction_results;
   for (const Result& result : results) {
     if (result.removed || result.cost >= Result::kInvalidCost ||
-        !(result.attributes & Attribute::SPELLING_CORRECTION)) {
+        !(result.attributes & Attribute::READING_CORRECTION)) {
       continue;
     }
-    spelling_correction_results.push_back(result);
+    reading_correction_results.push_back(result);
   }
-  std::stable_sort(spelling_correction_results.begin(),
-                   spelling_correction_results.end(), ResultCostLess());
-  return spelling_correction_results;
+  std::stable_sort(reading_correction_results.begin(),
+                   reading_correction_results.end(), ResultCostLess());
+  return reading_correction_results;
 }
 
-void AppendSpellingCorrectionCandidates(
-    absl::Span<const Result> spelling_correction_results,
+void AppendReadingCorrectionCandidates(
+    absl::Span<const Result> reading_correction_results,
     std::vector<Result>* final_results) {
   size_t appended_size = 0;
-  for (const Result& result : spelling_correction_results) {
-    if (appended_size >= kMaxSpellingCorrectionCandidatesToAppend) {
+  for (const Result& result : reading_correction_results) {
+    if (appended_size >= kMaxReadingCorrectionCandidatesToAppend) {
       return;
     }
     if (ContainsCandidate(*final_results, result)) {
@@ -648,8 +648,8 @@ std::vector<Result> DictionaryPredictor::RerankAndFilterResults(
     const ConversionRequest& request, std::vector<Result> results) const {
   const bool cursor_at_tail =
       request.composer().GetCursor() == request.composer().GetLength();
-  std::vector<Result> spelling_correction_results =
-      CollectSpellingCorrectionCandidates(results);
+  std::vector<Result> reading_correction_results =
+      CollectReadingCorrectionCandidates(results);
 
   filter::ResultFilter result_filter(request, connector_, suggestion_filter_);
   const std::string history_value(request.converter_history_value(1));
@@ -658,10 +658,10 @@ std::vector<Result> DictionaryPredictor::RerankAndFilterResults(
   // SelectSuggestionFilterStrategies; history_value is
   // request.converter_history_value(1). Sync upstream logic changes;
   // intentional duplication avoids myime diffs in ResultFilter.
-  spelling_correction_results.erase(
+  reading_correction_results.erase(
       std::remove_if(
-          spelling_correction_results.begin(),
-          spelling_correction_results.end(),
+          reading_correction_results.begin(),
+          reading_correction_results.end(),
           [&](const Result& result) {
             const uint32_t strategies =
                 result_filter.SelectSuggestionFilterStrategies(result);
@@ -672,7 +672,7 @@ std::vector<Result> DictionaryPredictor::RerankAndFilterResults(
                     suggestion_filter_.IsBadSuggestion(history_value +
                                                        result.value));
           }),
-      spelling_correction_results.end());
+      reading_correction_results.end());
 
   // Instead of sorting all the results, we construct a heap.
   // This is done in linear time and
@@ -714,7 +714,8 @@ std::vector<Result> DictionaryPredictor::RerankAndFilterResults(
     if (final_results.empty()) {
       const std::shared_ptr<Result> prev_top =
           MaybeGetPreviousTopResult(result, request);
-      if (prev_top && !result_filter.ShouldRemove(*prev_top, final_results.size())) {
+      if (prev_top &&
+          !result_filter.ShouldRemove(*prev_top, final_results.size())) {
         final_results.emplace_back(*prev_top);
       }
     }
@@ -734,11 +735,10 @@ std::vector<Result> DictionaryPredictor::RerankAndFilterResults(
     final_results.emplace_back(std::move(result));
   }
 
-  // Restore SPELLING_CORRECTION candidates collected before filtering. The
+  // Restore READING_CORRECTION candidates collected before filtering. The
   // suggestion filter is honored and duplicates are identified by value, while
   // trimming and misspelling-position rules do not discard typo candidates.
-  AppendSpellingCorrectionCandidates(spelling_correction_results,
-                                     &final_results);
+  AppendReadingCorrectionCandidates(reading_correction_results, &final_results);
 
   MaybeApplyPostCorrection(request, final_results);
 

@@ -180,7 +180,7 @@ TEST_F(MergerRewriterTest, KeepsTypoThenWordRegisterAtSuggestionTail) {
   }
   converter::Candidate* correction = segment->push_back_candidate();
   correction->value = "typo";
-  correction->attributes |= converter::Attribute::SPELLING_CORRECTION;
+  correction->attributes |= converter::Attribute::READING_CORRECTION;
   converter::Candidate* word_register = segment->push_back_candidate();
   word_register->value = "辞書登録";
   word_register->attributes |= converter::Attribute::COMMAND_CANDIDATE;

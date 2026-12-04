@@ -481,7 +481,7 @@ void FillSegmentWithAzooKeyCandidates(
     candidate->lid = 0;
     candidate->rid = 0;
     if (info.typo_corrected) {
-      candidate->attributes |= converter::Attribute::SPELLING_CORRECTION;
+      candidate->attributes |= converter::Attribute::READING_CORRECTION;
       candidate->attributes |= converter::Attribute::NO_HISTORY_LEARNING;
     }
     // NOTE: candidate->description markers were unstable because a later

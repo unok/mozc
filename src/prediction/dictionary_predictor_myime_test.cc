@@ -13,7 +13,6 @@
 #include "absl/memory/memory.h"
 #include "absl/strings/string_view.h"
 #include "absl/types/span.h"
-#include "base/strings/assign.h"
 #include "composer/composer.h"
 #include "composer/table.h"
 #include "config/config_handler.h"
@@ -21,7 +20,6 @@
 #include "data_manager/testing/mock_data_manager.h"
 #include "dictionary/dictionary_token.h"
 #include "engine/modules.h"
-#include "prediction/dictionary_prediction_aggregator.h"
 #include "prediction/realtime_decoder.h"
 #include "prediction/result.h"
 #include "protocol/commands.pb.h"
@@ -55,38 +53,17 @@ class StubRealtimeDecoder : public RealtimeDecoder {
   }
 };
 
-class StubAggregator : public DictionaryPredictionAggregatorInterface {
- public:
-  ~StubAggregator() override = default;
-
-  std::vector<Result> AggregateResultsForDesktop(
-      const ConversionRequest&) const override {
-    return {};
-  }
-
-  std::vector<Result> AggregateResultsForMixedConversion(
-      const ConversionRequest&) const override {
-    return {};
-  }
-
-  std::vector<Result> AggregateTypingCorrectedResultsForMixedConversion(
-      const ConversionRequest&) const override {
-    return {};
-  }
-};
-
 // Owns the minimum module graph needed to invoke DictionaryPredictor's private
 // reranking path through its existing test-peer hook.
 class MockDataAndPredictor {
  public:
   MockDataAndPredictor() {
-    auto aggregator = std::make_unique<StubAggregator>();
     decoder_ = std::make_unique<StubRealtimeDecoder>();
     modules_ = engine::ModulesPresetBuilder()
                    .Build(std::make_unique<testing::MockDataManager>())
                    .value();
-    predictor_ = absl::WrapUnique(new DictionaryPredictor(
-        *modules_, std::move(aggregator), *decoder_));
+    predictor_ =
+        absl::WrapUnique(new DictionaryPredictor(*modules_, *decoder_));
   }
 
   DictionaryPredictorTestPeer predictor_peer() {
@@ -104,8 +81,8 @@ namespace {
 Result CreateResult(absl::string_view key, absl::string_view value, int cost,
                     Token::AttributesBitfield token_attributes = Token::NONE) {
   Result result;
-  strings::Assign(result.key, key);
-  strings::Assign(result.value, value);
+  result.key = key;
+  result.value = value;
   result.cost = cost;
   result.wcost = cost;
   result.SetTypesAndTokenAttributes(prediction::UNIGRAM, token_attributes);
@@ -124,8 +101,8 @@ class DictionaryPredictorMyImeTest : public testing::TestWithTempUserProfile {
   }
 
   void InitHistory(absl::string_view key, absl::string_view value) {
-    strings::Assign(history_result_.key, key);
-    strings::Assign(history_result_.value, value);
+    history_result_.key = key;
+    history_result_.value = value;
   }
 
   ConversionRequest CreateRequest(size_t max_candidates_size,
@@ -157,11 +134,11 @@ class DictionaryPredictorMyImeTest : public testing::TestWithTempUserProfile {
 
 // Pinning/regression test: this intentionally breaks if upstream's trimming
 // implementation changes.
-TEST_F(DictionaryPredictorMyImeTest, ReappendsTrimmedSpellingCorrectionAtTail) {
+TEST_F(DictionaryPredictorMyImeTest, ReappendsTrimmedReadingCorrectionAtTail) {
   std::vector<Result> results = {
       CreateResult("test", "ordinary-1", 100),
       CreateResult("test", "ordinary-2", 200),
-      CreateResult("test", "typo", 900, Token::SPELLING_CORRECTION),
+      CreateResult("test", "typo", 900, Token::READING_CORRECTION),
   };
 
   results = predictor_peer().RerankAndFilterResults(CreateRequest(2),
@@ -171,20 +148,20 @@ TEST_F(DictionaryPredictorMyImeTest, ReappendsTrimmedSpellingCorrectionAtTail) {
   EXPECT_EQ(results[0].value, "ordinary-1");
   EXPECT_EQ(results[1].value, "ordinary-2");
   EXPECT_EQ(results[2].value, "typo");
-  EXPECT_NE(results[2].attributes & Attribute::SPELLING_CORRECTION, 0);
+  EXPECT_NE(results[2].attributes & Attribute::READING_CORRECTION, 0);
 }
 
 // Pinning/regression test: this intentionally breaks if upstream's trimming
 // implementation changes.
 TEST_F(DictionaryPredictorMyImeTest,
-       ReappendsAtMostThreeSpellingCorrectionsInCostOrder) {
+       ReappendsAtMostThreeReadingCorrectionsInCostOrder) {
   std::vector<Result> results = {
       CreateResult("test", "ordinary-1", 100),
       CreateResult("test", "ordinary-2", 200),
-      CreateResult("test", "typo-900", 900, Token::SPELLING_CORRECTION),
-      CreateResult("test", "typo-600", 600, Token::SPELLING_CORRECTION),
-      CreateResult("test", "typo-800", 800, Token::SPELLING_CORRECTION),
-      CreateResult("test", "typo-700", 700, Token::SPELLING_CORRECTION),
+      CreateResult("test", "typo-900", 900, Token::READING_CORRECTION),
+      CreateResult("test", "typo-600", 600, Token::READING_CORRECTION),
+      CreateResult("test", "typo-800", 800, Token::READING_CORRECTION),
+      CreateResult("test", "typo-700", 700, Token::READING_CORRECTION),
   };
 
   results = predictor_peer().RerankAndFilterResults(CreateRequest(2),
@@ -201,11 +178,11 @@ TEST_F(DictionaryPredictorMyImeTest,
 // Pinning/regression test: invalid candidates must not be collected for
 // reappending after trimming.
 TEST_F(DictionaryPredictorMyImeTest,
-       DoesNotReappendInvalidCostSpellingCorrection) {
+       DoesNotReappendInvalidCostReadingCorrection) {
   std::vector<Result> results = {
       CreateResult("test", "ordinary", 100),
       CreateResult("test", "invalid-typo", Result::kInvalidCost,
-                   Token::SPELLING_CORRECTION),
+                   Token::READING_CORRECTION),
   };
 
   results = predictor_peer().RerankAndFilterResults(CreateRequest(1),
@@ -218,11 +195,11 @@ TEST_F(DictionaryPredictorMyImeTest,
 // Pinning/regression test: removed candidates must not be collected for
 // reappending after trimming.
 TEST_F(DictionaryPredictorMyImeTest,
-       DoesNotReappendRemovedSpellingCorrection) {
+       DoesNotReappendRemovedReadingCorrection) {
   std::vector<Result> results = {
       CreateResult("test", "ordinary", 100),
       CreateResult("test", "removed-typo", 200,
-                   Token::SPELLING_CORRECTION),
+                   Token::READING_CORRECTION),
   };
   results[1].removed = true;
 
@@ -236,12 +213,12 @@ TEST_F(DictionaryPredictorMyImeTest,
 // A spelling correction already present in the trimmed results is skipped as
 // a duplicate without consuming the three-candidate append limit.
 TEST_F(DictionaryPredictorMyImeTest,
-       SurvivingSpellingCorrectionDoesNotCountTowardAppendLimit) {
+       SurvivingReadingCorrectionDoesNotCountTowardAppendLimit) {
   std::vector<Result> results = {
-      CreateResult("test", "survivor", 50, Token::SPELLING_CORRECTION),
-      CreateResult("test", "typo-600", 600, Token::SPELLING_CORRECTION),
-      CreateResult("test", "typo-700", 700, Token::SPELLING_CORRECTION),
-      CreateResult("test", "typo-800", 800, Token::SPELLING_CORRECTION),
+      CreateResult("test", "survivor", 50, Token::READING_CORRECTION),
+      CreateResult("test", "typo-600", 600, Token::READING_CORRECTION),
+      CreateResult("test", "typo-700", 700, Token::READING_CORRECTION),
+      CreateResult("test", "typo-800", 800, Token::READING_CORRECTION),
   };
 
   results = predictor_peer().RerankAndFilterResults(CreateRequest(1),
@@ -257,9 +234,9 @@ TEST_F(DictionaryPredictorMyImeTest,
 // Pinning/regression test: this intentionally breaks if upstream's trimming
 // implementation changes.
 TEST_F(DictionaryPredictorMyImeTest,
-       DoesNotDuplicateSpellingCorrectionThatSurvivesTrim) {
+       DoesNotDuplicateReadingCorrectionThatSurvivesTrim) {
   std::vector<Result> results = {
-      CreateResult("test", "typo", 50, Token::SPELLING_CORRECTION),
+      CreateResult("test", "typo", 50, Token::READING_CORRECTION),
       CreateResult("test", "ordinary-1", 100),
       CreateResult("test", "ordinary-2", 200),
   };
@@ -273,10 +250,10 @@ TEST_F(DictionaryPredictorMyImeTest,
 }
 
 TEST_F(DictionaryPredictorMyImeTest,
-       DoesNotDuplicateSpellingCorrectionWithSameValueAndDifferentKey) {
+       DoesNotDuplicateReadingCorrectionWithSameValueAndDifferentKey) {
   std::vector<Result> results = {
       CreateResult("test", "typo", 100),
-      CreateResult("test-2", "typo", 900, Token::SPELLING_CORRECTION),
+      CreateResult("test-2", "typo", 900, Token::READING_CORRECTION),
   };
 
   results = predictor_peer().RerankAndFilterResults(CreateRequest(2),
@@ -288,11 +265,11 @@ TEST_F(DictionaryPredictorMyImeTest,
 }
 
 TEST_F(DictionaryPredictorMyImeTest,
-       DoesNotReappendSuggestionFilteredSpellingCorrection) {
+       DoesNotReappendSuggestionFilteredReadingCorrection) {
   std::vector<Result> results = {
       CreateResult("ふぃるたーたいし", "ordinary", 100),
       CreateResult("ふぃるたーたいしょう", "フィルター対象", 900,
-                   Token::SPELLING_CORRECTION),
+                   Token::READING_CORRECTION),
   };
 
   results = predictor_peer().RerankAndFilterResults(
@@ -303,12 +280,12 @@ TEST_F(DictionaryPredictorMyImeTest,
 }
 
 TEST_F(DictionaryPredictorMyImeTest,
-       DoesNotReappendHistoryAndValueFilteredSpellingCorrection) {
+       DoesNotReappendHistoryAndValueFilteredReadingCorrection) {
   InitHistory("ふぃるたー", "フィルター");
   // "対象" is allowed by itself, while "フィルター対象" is filtered.
   std::vector<Result> results = {
       CreateResult("test", "ordinary", 100),
-      CreateResult("", "対象", 900, Token::SPELLING_CORRECTION),
+      CreateResult("", "対象", 900, Token::READING_CORRECTION),
   };
 
   results = predictor_peer().RerankAndFilterResults(CreateRequest(1),
@@ -321,14 +298,14 @@ TEST_F(DictionaryPredictorMyImeTest,
 // Pinning/regression test: this intentionally breaks if upstream's trimming
 // implementation changes.
 TEST_F(DictionaryPredictorMyImeTest,
-       RemoveMissSpelledCandidatesKeepsOtherSpellingCorrections) {
+       RemoveMissSpelledCandidatesKeepsOtherReadingCorrections) {
   // Confirms the upstream inner-loop exclusion of other
-  // SPELLING_CORRECTION candidates.
+  // READING_CORRECTION candidates.
   std::vector<Result> results = {
       CreateResult("misspelled", "correction-1", 100,
-                   Token::SPELLING_CORRECTION),
+                   Token::READING_CORRECTION),
       CreateResult("misspelled", "correction-2", 200,
-                   Token::SPELLING_CORRECTION),
+                   Token::READING_CORRECTION),
   };
   const ConversionRequest request =
       ConversionRequestBuilder().SetKey("m").Build();
@@ -341,9 +318,9 @@ TEST_F(DictionaryPredictorMyImeTest,
 }
 
 TEST_F(DictionaryPredictorMyImeTest,
-       KeepsSpellingCorrectionWhoseKeyEqualsRequestKey) {
+       KeepsReadingCorrectionWhoseKeyEqualsRequestKey) {
   std::vector<Result> results = {
-      CreateResult("test", "typo", 100, Token::SPELLING_CORRECTION),
+      CreateResult("test", "typo", 100, Token::READING_CORRECTION),
       CreateResult("test", "other", 200),
       CreateResult("other-key", "typo", 300),
   };
@@ -360,7 +337,7 @@ TEST_F(DictionaryPredictorMyImeTest,
 // Pinning/regression test: this intentionally breaks if upstream's trimming
 // implementation changes.
 TEST_F(DictionaryPredictorMyImeTest,
-       LeavesOrderingAndCountUnchangedWithoutSpellingCorrections) {
+       LeavesOrderingAndCountUnchangedWithoutReadingCorrections) {
   std::vector<Result> results = {
       CreateResult("test", "ordinary-4", 400),
       CreateResult("test", "ordinary-1", 100),

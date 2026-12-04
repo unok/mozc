@@ -8,7 +8,6 @@
 
 #include "absl/strings/string_view.h"
 #include "data_manager/data_manager.h"
-#include "dictionary/dictionary_interface.h"
 #include "dictionary/user_pos.h"
 #include "protocol/user_dictionary_storage.pb.h"
 
@@ -27,9 +26,7 @@ std::string BuildAzooKeyUserDictionaryJson(
 
 // Loads Mozc's source-of-truth file and replaces AzooKey's in-memory dynamic
 // dictionary. A missing file is treated as an empty dictionary.
-bool PushMozcUserDictionaryToAzooKey(
-    const dictionary::UserDictionaryInterface& user_dictionary,
-    const DataManager& data_manager);
+bool PushMozcUserDictionaryToAzooKey(const DataManager& data_manager);
 
 }  // namespace mozc
 

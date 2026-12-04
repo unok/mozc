@@ -4,6 +4,7 @@
 #include "converter/azookey_user_dictionary.h"
 
 #include <cstddef>
+#include <ios>
 #include <set>
 #include <string>
 #include <tuple>
@@ -13,11 +14,14 @@
 #include "absl/status/status.h"
 #include "absl/strings/str_cat.h"
 #include "absl/strings/string_view.h"
+#include "base/file_stream.h"
+#include "base/file_util.h"
 #include "base/japanese_util.h"
+#include "base/protobuf/coded_stream.h"
+#include "base/protobuf/zero_copy_stream_impl.h"
 #include "converter/azookey_cforms.inc"
 #include "converter/azookey_immutable_converter.h"
 #include "data_manager/data_manager.h"
-#include "dictionary/user_dictionary_storage.h"
 #include "dictionary/user_dictionary_util.h"
 #include "dictionary/user_pos.h"
 #include "protocol/user_dictionary_storage.pb.h"
@@ -255,23 +259,33 @@ std::string BuildAzooKeyUserDictionaryJson(
   return json;
 }
 
-bool PushMozcUserDictionaryToAzooKey(
-    const dictionary::UserDictionaryInterface& user_dictionary,
-    const DataManager& data_manager) {
-  UserDictionaryStorage storage(user_dictionary.GetFileName());
-  const absl::Status status = storage.Load();
-  if (!status.ok() && !absl::IsNotFound(status)) {
-    LOG(WARNING) << "Failed to load Mozc user dictionary for AzooKey: "
-                 << status;
-    return false;
+bool PushMozcUserDictionaryToAzooKey(const DataManager& data_manager) {
+  const std::string filename = user_dictionary::GetUserDictionaryFileName();
+  user_dictionary::UserDictionaryStorage storage;
+  InputFileStream ifs(filename, std::ios::binary);
+  if (!ifs) {
+    const absl::Status status = FileUtil::FileExists(filename);
+    if (!absl::IsNotFound(status)) {
+      LOG(WARNING) << "Failed to open Mozc user dictionary for AzooKey: "
+                   << filename << ": " << status;
+      return false;
+    }
+  } else {
+    // Preserve the storage loader's size limit and whole-file validation.
+    protobuf::io::IstreamInputStream input(&ifs);
+    protobuf::io::CodedInputStream decoder(&input);
+    decoder.SetTotalBytesLimit(512 << 20);
+    if (!storage.ParseFromCodedStream(&decoder) ||
+        !decoder.ConsumedEntireMessage() || !ifs.eof()) {
+      LOG(WARNING) << "Failed to parse Mozc user dictionary for AzooKey: "
+                   << filename;
+      return false;
+    }
   }
 
   const dictionary::UserPos user_pos =
       std::make_from_tuple<dictionary::UserPos>(data_manager.GetUserPosData());
-  const std::string json = status.ok()
-                               ? BuildAzooKeyUserDictionaryJson(
-                                     storage.GetProto(), user_pos)
-                               : "[]";
+  const std::string json = BuildAzooKeyUserDictionaryJson(storage, user_pos);
   const bool pushed = SetAzooKeyUserDictionary(json);
   if (pushed) {
     LOG(INFO) << "Pushed Mozc user dictionary to AzooKey (JSON bytes="

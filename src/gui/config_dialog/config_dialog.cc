@@ -128,22 +128,22 @@ ConfigDialog::ConfigDialog()
 
   setWindowModality(Qt::NonModal);
 
-  if constexpr (!port::IsWindows()) {
+  if constexpr (port::IsWindows()) {
+    miscStartupWidget->setVisible(false);
+  } else {
     zenzaiEnabledWidget->setVisible(false);
     typoCorrectionCheckBox->setVisible(false);
     idleResuggestCheckBox->setVisible(false);
     typoCorrectionUseAiCheckBox->setVisible(false);
-  }
-  if constexpr (port::IsWindows()) {
-    miscStartupWidget->setVisible(false);
-  } else if constexpr (port::IsAppleBase()) {
-    miscDefaultIMEWidget->setVisible(false);
-    miscAdministrationWidget->setVisible(false);
-    setWindowTitle(tr("%1 Preferences").arg(GuiUtil::ProductName()));
-  } else if constexpr (port::IsLinuxBase()) {
-    miscDefaultIMEWidget->setVisible(false);
-    miscAdministrationWidget->setVisible(false);
-    miscStartupWidget->setVisible(false);
+    if constexpr (port::IsAppleBase()) {
+      miscDefaultIMEWidget->setVisible(false);
+      miscAdministrationWidget->setVisible(false);
+      setWindowTitle(tr("%1 Preferences").arg(GuiUtil::ProductName()));
+    } else if constexpr (port::IsLinuxBase()) {
+      miscDefaultIMEWidget->setVisible(false);
+      miscAdministrationWidget->setVisible(false);
+      miscStartupWidget->setVisible(false);
+    }
   }
 
 #ifdef NDEBUG

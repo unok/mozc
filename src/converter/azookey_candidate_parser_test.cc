@@ -211,7 +211,7 @@ TEST(AzooKeyCandidateParserTest, AppliesTypoCostsAndAttributes) {
   EXPECT_EQ(segment.candidate(2).wcost, 10200);
 
   const uint32_t typo_attributes =
-      converter::Attribute::SPELLING_CORRECTION |
+      converter::Attribute::READING_CORRECTION |
       converter::Attribute::NO_HISTORY_LEARNING;
   EXPECT_EQ(segment.candidate(0).attributes, typo_attributes);
   EXPECT_EQ(segment.candidate(1).attributes, typo_attributes);
