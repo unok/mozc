@@ -2,6 +2,8 @@
 # 集合|するへの縮小はhermetic + DLL 実行で確認済み。
 # 結合後の詳細文節と、これ以上拡大・縮小できない境界ケースも
 # hermetic + DLL 実行で確認済み。
+# 1 文字目まで縮めた残り「ゅうごうする」の第 1 候補は、AzooKey 辞書 v3.1.3（#73）で
+# 「ュうごうする」になった（旧辞書では 3 位）。
 
 SEND_KEY	ON
 SWITCH_COMPOSITION_MODE	HIRAGANA
@@ -31,10 +33,10 @@ SEND_KEY	SHIFT LEFT
 SEND_KEY	SHIFT LEFT
 SEND_KEY	SHIFT LEFT
 SEND_KEY	SHIFT LEFT
-EXPECT_PREEDIT_IN_DETAIL	し	ゅうごうする
+EXPECT_PREEDIT_IN_DETAIL	し	ュうごうする
 # Nothing happens anymore with shrinking.
 SEND_KEY	SHIFT LEFT
-EXPECT_PREEDIT_IN_DETAIL	し	ゅうごうする
+EXPECT_PREEDIT_IN_DETAIL	し	ュうごうする
 
 # Kotoeri: Ctrl-i/o and Ctrl-q/w.
 RESET_CONTEXT
