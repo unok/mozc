@@ -1013,6 +1013,10 @@ void KeyEventHandler::MaybeSpawnTool(mozc::client::ClientInterface* client,
         mode = "config_dialog";
         break;
       case commands::Output::WORD_REGISTER_DIALOG:
+        // myime: Let TIP handle word registration with the supplied reading.
+        if (!output->launch_tool_arg().empty()) {
+          return;
+        }
         mode = "word_register_dialog";
         break;
       case commands::Output::DICTIONARY_TOOL:
