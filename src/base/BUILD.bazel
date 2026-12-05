@@ -35,7 +35,6 @@ load(
     "mozc_cc_test",
     "mozc_py_binary",
     "mozc_select",
-    "mozc_select_release_channel",
 )
 load(
     "//:config.bzl",
@@ -719,10 +718,13 @@ mozc_run_build_tool(
                macos = ["--target_platform=Mac"],
                wasm = ["--target_platform=Wasm"],
                windows = ["--target_platform=Windows"],
-           ) + mozc_select_release_channel(
-        dev = ["--channel=dev"],
-        stable = ["--channel=stable"],
-    ),
+           ) + select({
+        # myime: Without explicit CHANNEL, honour the auto-injected template REVISION
+        # instead of forcing it to 100 through the dev channel.
+        "//:dev_channel": ["--channel=dev"],
+        "//:stable_channel": ["--channel=stable"],
+        "//conditions:default": [],
+    }),
     tool = "//build_tools:mozc_version",
     visibility = ["//:__subpackages__"],
 )
