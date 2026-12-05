@@ -47,6 +47,7 @@
 #include "base/version.h"
 #include "client/client_impl.h"
 #include "client/client_interface.h"
+#include "client/client_mock.h"
 #include "client/server_launcher.h"
 #include "composer/key_event_util.h"
 #include "config/config_handler.h"
@@ -54,6 +55,7 @@
 #include "ipc/ipc_mock.h"
 #include "protocol/commands.pb.h"
 #include "session/key_info_util.h"
+#include "testing/gmock.h"
 #include "testing/gunit.h"
 #include "testing/mozctest.h"
 #include "win32/base/input_state.h"
@@ -289,6 +291,48 @@ class KeyEventHandlerTest : public testing::TestWithTempUserProfile {
 
   mozc::config::Config default_config_;
 };
+
+TEST_F(KeyEventHandlerTest, MaybeSpawnToolPreservesWordRegisterReading) {
+  client::ClientMock client;
+  Output output;
+  output.set_launch_tool_mode(Output::WORD_REGISTER_DIALOG);
+  output.set_launch_tool_arg("よみ");
+
+  EXPECT_CALL(client, LaunchTool(::testing::_, ::testing::_)).Times(0);
+
+  TestableKeyEventHandler::MaybeSpawnTool(&client, &output);
+
+  EXPECT_TRUE(output.has_launch_tool_mode());
+  EXPECT_EQ(output.launch_tool_mode(), Output::WORD_REGISTER_DIALOG);
+  EXPECT_TRUE(output.has_launch_tool_arg());
+  EXPECT_EQ(output.launch_tool_arg(), "よみ");
+}
+
+TEST_F(KeyEventHandlerTest, MaybeSpawnToolLaunchesWordRegisterWithoutReading) {
+  client::ClientMock client;
+  Output output;
+  output.set_launch_tool_mode(Output::WORD_REGISTER_DIALOG);
+
+  EXPECT_CALL(client, LaunchTool("word_register_dialog", ""))
+      .WillOnce(::testing::Return(true));
+
+  TestableKeyEventHandler::MaybeSpawnTool(&client, &output);
+
+  EXPECT_FALSE(output.has_launch_tool_mode());
+}
+
+TEST_F(KeyEventHandlerTest, MaybeSpawnToolLaunchesConfigDialog) {
+  client::ClientMock client;
+  Output output;
+  output.set_launch_tool_mode(Output::CONFIG_DIALOG);
+
+  EXPECT_CALL(client, LaunchTool("config_dialog", ""))
+      .WillOnce(::testing::Return(true));
+
+  TestableKeyEventHandler::MaybeSpawnTool(&client, &output);
+
+  EXPECT_FALSE(output.has_launch_tool_mode());
+}
 
 TEST_F(KeyEventHandlerTest, HankakuZenkakuTest) {
   constexpr bool kKanaLocked = false;
