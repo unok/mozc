@@ -23,6 +23,13 @@ namespace mozc {
 constexpr const char* kZenzaiModelName = "ggml-model-Q5_K_M.gguf";
 constexpr const char* kZenzaiModelVersion = "zenz-v3.2-small";
 
+// Defaults for settings stored outside the config protobuf.
+inline constexpr bool kDefaultZenzaiEnabled = true;
+inline constexpr bool kDefaultZenzaiUseGpu = false;
+inline constexpr bool kDefaultTypoCorrectionEnabled = true;
+inline constexpr bool kDefaultIdleResuggest = false;
+inline constexpr bool kDefaultTypoCorrectionUseAi = false;
+
 // Returns true only when MYIME_HERMETIC_TEST is exactly "1". The first
 // evaluation is cached in a function-local static variable.
 // Always returns false on non-Windows.

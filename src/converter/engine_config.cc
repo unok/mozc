@@ -244,33 +244,37 @@ bool ZenzaiModelExists() { return FileExists(GetZenzaiModelPath()); }
 
 bool IsZenzaiUserEnabled() {
 #ifdef _WIN32
-  return internal::ReadHkcuMozcDwordAsBool(L"ZenzaiEnabled", true);
+  return internal::ReadHkcuMozcDwordAsBool(
+      L"ZenzaiEnabled", kDefaultZenzaiEnabled);
 #else
-  return true;
+  return kDefaultZenzaiEnabled;
 #endif
 }
 
 bool IsTypoCorrectionEnabled() {
 #ifdef _WIN32
-  return internal::ReadHkcuMozcDwordAsBool(L"TypoCorrectionEnabled", true);
+  return internal::ReadHkcuMozcDwordAsBool(
+      L"TypoCorrectionEnabled", kDefaultTypoCorrectionEnabled);
 #else
-  return true;
+  return kDefaultTypoCorrectionEnabled;
 #endif
 }
 
 bool IsIdleResuggestEnabled() {
 #ifdef _WIN32
-  return internal::ReadHkcuMozcDwordAsBool(L"IdleResuggest", false);
+  return internal::ReadHkcuMozcDwordAsBool(
+      L"IdleResuggest", kDefaultIdleResuggest);
 #else
-  return false;
+  return kDefaultIdleResuggest;
 #endif
 }
 
 bool IsTypoCorrectionUseAiEnabled() {
 #ifdef _WIN32
-  return internal::ReadHkcuMozcDwordAsBool(L"TypoCorrectionUseAi", false);
+  return internal::ReadHkcuMozcDwordAsBool(
+      L"TypoCorrectionUseAi", kDefaultTypoCorrectionUseAi);
 #else
-  return false;
+  return kDefaultTypoCorrectionUseAi;
 #endif
 }
 
@@ -282,9 +286,10 @@ bool IsZenzaiGpuEnabled() {
                L"MYIME_AZOOKEY_ZENZAI_GPU", &use_gpu) &&
            use_gpu == L"1";
   }
-  return internal::ReadHkcuMozcDwordAsBool(L"ZenzaiUseGpu", false);
+  return internal::ReadHkcuMozcDwordAsBool(
+      L"ZenzaiUseGpu", kDefaultZenzaiUseGpu);
 #else
-  return false;
+  return kDefaultZenzaiUseGpu;
 #endif
 }
 

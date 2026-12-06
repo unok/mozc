@@ -87,25 +87,27 @@ class ConfigDialog : public QDialog, private Ui::ConfigDialog {
   // instead of config protobuf.
   void SetSendStatsCheckBox();
   void GetSendStatsCheckBox() const;
-  void SetZenzaiEnabledCheckBox();
+  void SetZenzaiEnabledCheckBox(bool enabled);
   bool GetZenzaiEnabledCheckBox() const;
-  void SetZenzaiUseGpuCheckBox();
+  void SetZenzaiUseGpuCheckBox(bool enabled);
   bool GetZenzaiUseGpuCheckBox() const;
-  void SetZenzaiGpuDeviceField();
+  void SetZenzaiGpuDeviceField(const std::string& value);
   void PopulateZenzaiGpuDeviceComboBox(const QString& selected_value);
   bool GetZenzaiGpuDeviceField() const;
-  void SetTypoCorrectionCheckBox();
+  void SetTypoCorrectionCheckBox(bool enabled);
   bool GetTypoCorrectionCheckBox() const;
-  void SetIdleResuggestCheckBox();
+  void SetIdleResuggestCheckBox(bool enabled);
   bool GetIdleResuggestCheckBox() const;
-  void SetTypoCorrectionUseAiCheckBox();
+  void SetTypoCorrectionUseAiCheckBox(bool enabled);
   bool GetTypoCorrectionUseAiCheckBox() const;
-  void SetPassthroughImeOffFields();
+  void SetPassthroughImeOffFields(const std::wstring& value);
   bool GetPassthroughImeOffFields() const;
   void AddPassthroughImeOffRow(bool ctrl, bool alt, bool shift,
                                const QString &key);
   bool ValidatePassthroughImeOffFields();
   std::wstring BuildPassthroughImeOffKeys() const;
+  void LoadMyimeSettings();
+  void ResetMyimeSettingsToDefaults();
   void ConvertToProto(config::Config* config) const;
   void ConvertFromProto(const config::Config& config);
   bool Update();

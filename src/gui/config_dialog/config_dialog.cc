@@ -410,6 +410,7 @@ void ConfigDialog::Reload() {
                           tr("Failed to get current config values."));
   }
   ConvertFromProto(config);
+  LoadMyimeSettings();
 
   SelectAutoConversionSetting(static_cast<int>(config.use_auto_conversion()));
 
@@ -544,22 +545,41 @@ void ConfigDialog::GetSendStatsCheckBox() const {
   }
 }
 
-void ConfigDialog::SetZenzaiEnabledCheckBox() {
-  zenzaiEnabledCheckBox->setChecked(IsZenzaiUserEnabled());
+void ConfigDialog::LoadMyimeSettings() {
+  SetZenzaiEnabledCheckBox(IsZenzaiUserEnabled());
+  SetZenzaiUseGpuCheckBox(IsZenzaiGpuEnabled());
+  SetTypoCorrectionCheckBox(IsTypoCorrectionEnabled());
+  SetIdleResuggestCheckBox(IsIdleResuggestEnabled());
+  SetTypoCorrectionUseAiCheckBox(IsTypoCorrectionUseAiEnabled());
+  SetZenzaiGpuDeviceField(GetZenzaiGpuDevice());
+  SetPassthroughImeOffFields(GetPassthroughImeOffKeys());
 }
 
-void ConfigDialog::SetZenzaiUseGpuCheckBox() {
-  zenzaiUseGpuCheckBox->setChecked(IsZenzaiGpuEnabled());
+void ConfigDialog::ResetMyimeSettingsToDefaults() {
+  SetZenzaiEnabledCheckBox(kDefaultZenzaiEnabled);
+  SetZenzaiUseGpuCheckBox(kDefaultZenzaiUseGpu);
+  SetTypoCorrectionCheckBox(kDefaultTypoCorrectionEnabled);
+  SetIdleResuggestCheckBox(kDefaultIdleResuggest);
+  SetTypoCorrectionUseAiCheckBox(kDefaultTypoCorrectionUseAi);
+  SetZenzaiGpuDeviceField("");
+  SetPassthroughImeOffFields(L"");
 }
 
-void ConfigDialog::SetZenzaiGpuDeviceField() {
+void ConfigDialog::SetZenzaiEnabledCheckBox(bool enabled) {
+  zenzaiEnabledCheckBox->setChecked(enabled);
+}
+
+void ConfigDialog::SetZenzaiUseGpuCheckBox(bool enabled) {
+  zenzaiUseGpuCheckBox->setChecked(enabled);
+}
+
+void ConfigDialog::SetZenzaiGpuDeviceField(const std::string& value) {
   const bool enabled = zenzaiUseGpuCheckBox->isChecked();
   if (enabled && !zenzai_gpu_devices_loaded_) {
     zenzai_gpu_devices_ = EnumerateZenzaiGpuDevices();
     zenzai_gpu_devices_loaded_ = true;
   }
-  PopulateZenzaiGpuDeviceComboBox(
-      QString::fromUtf8(GetZenzaiGpuDevice().c_str()));
+  PopulateZenzaiGpuDeviceComboBox(QString::fromUtf8(value.c_str()));
   zenzaiGpuDeviceComboBox->setEnabled(enabled);
   zenzaiGpuDeviceLabel->setEnabled(enabled);
 }
@@ -605,24 +625,24 @@ void ConfigDialog::PopulateZenzaiGpuDeviceComboBox(
   }
 }
 
-void ConfigDialog::SetTypoCorrectionCheckBox() {
-  typoCorrectionCheckBox->setChecked(IsTypoCorrectionEnabled());
+void ConfigDialog::SetTypoCorrectionCheckBox(bool enabled) {
+  typoCorrectionCheckBox->setChecked(enabled);
 }
 
-void ConfigDialog::SetIdleResuggestCheckBox() {
-  idleResuggestCheckBox->setChecked(IsIdleResuggestEnabled());
+void ConfigDialog::SetIdleResuggestCheckBox(bool enabled) {
+  idleResuggestCheckBox->setChecked(enabled);
 }
 
-void ConfigDialog::SetTypoCorrectionUseAiCheckBox() {
-  typoCorrectionUseAiCheckBox->setChecked(IsTypoCorrectionUseAiEnabled());
+void ConfigDialog::SetTypoCorrectionUseAiCheckBox(bool enabled) {
+  typoCorrectionUseAiCheckBox->setChecked(enabled);
 }
 
-void ConfigDialog::SetPassthroughImeOffFields() {
+void ConfigDialog::SetPassthroughImeOffFields(const std::wstring& value) {
 #ifdef _WIN32
   const QSignalBlocker blocker(passthroughImeOffTable);
   passthroughImeOffTable->setRowCount(0);
   const std::vector<win32::tsf::PassthroughKey> keys =
-      win32::tsf::ParsePassthroughKeys(GetPassthroughImeOffKeys());
+      win32::tsf::ParsePassthroughKeys(value);
   for (const win32::tsf::PassthroughKey& key : keys) {
     const wchar_t display_key = static_cast<wchar_t>(key.vk);
     AddPassthroughImeOffRow(
@@ -953,13 +973,6 @@ void ConfigDialog::ConvertFromProto(const config::Config& config) {
   SET_COMBOBOX(numpadCharacterFormComboBox, NumpadCharacterForm,
                numpad_character_form);
   SET_COMBOBOX(keymapSettingComboBox, SessionKeymap, session_keymap);
-  SetZenzaiEnabledCheckBox();
-  SetZenzaiUseGpuCheckBox();
-  SetZenzaiGpuDeviceField();
-  SetTypoCorrectionCheckBox();
-  SetIdleResuggestCheckBox();
-  SetTypoCorrectionUseAiCheckBox();
-  SetPassthroughImeOffFields();
 
   custom_keymap_table_ = config.custom_keymap_table();
   custom_roman_table_ = config.custom_roman_table();
@@ -1236,6 +1249,7 @@ void ConfigDialog::ResetToDefaults() {
     // TODO(taku): remove the dependency to config::ConfigHandler
     // nice to have GET_DEFAULT_CONFIG command
     ConvertFromProto(config::ConfigHandler::DefaultConfig());
+    ResetMyimeSettingsToDefaults();
   }
 }
 
