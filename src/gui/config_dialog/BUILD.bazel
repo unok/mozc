@@ -29,6 +29,8 @@
 
 load(
     "//:build_defs.bzl",
+    "mozc_cc_library",
+    "mozc_cc_test",
     "mozc_infoplist_strings",
     "mozc_select",
 )
@@ -198,6 +200,7 @@ mozc_cc_qt_library(
     ],
     deps = [
         ":combobox_delegate",
+        ":zenzai_gpu_devices",
         "//base:config_file_stream",
         "//base:file_stream",
         "//base:file_util",
@@ -279,4 +282,19 @@ mozc_macos_qt_application(
         ":infolist_strings_ja",
     ],
     deps = [":config_dialog_main_lib"],
+)
+
+mozc_cc_library(
+    name = "zenzai_gpu_devices",
+    srcs = ["zenzai_gpu_devices.cc"],
+    hdrs = ["zenzai_gpu_devices.h"],
+)
+
+mozc_cc_test(
+    name = "zenzai_gpu_devices_test",
+    srcs = ["zenzai_gpu_devices_test.cc"],
+    deps = [
+        ":zenzai_gpu_devices",
+        "//testing:gunit_main",
+    ],
 )

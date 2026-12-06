@@ -36,10 +36,13 @@
 #include <QTimer>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include "client/client_interface.h"
 #include "gui/config_dialog/ui_config_dialog.h"
+#include "gui/config_dialog/zenzai_gpu_devices.h"
 #include "protocol/config.pb.h"
 
 namespace mozc {
@@ -89,6 +92,7 @@ class ConfigDialog : public QDialog, private Ui::ConfigDialog {
   void SetZenzaiUseGpuCheckBox();
   bool GetZenzaiUseGpuCheckBox() const;
   void SetZenzaiGpuDeviceField();
+  void PopulateZenzaiGpuDeviceComboBox(const QString& selected_value);
   bool GetZenzaiGpuDeviceField() const;
   void SetTypoCorrectionCheckBox();
   bool GetTypoCorrectionCheckBox() const;
@@ -108,6 +112,8 @@ class ConfigDialog : public QDialog, private Ui::ConfigDialog {
   void Reload();
 
   std::unique_ptr<client::ClientInterface> client_;
+  std::optional<std::vector<gui::ZenzaiGpuDevice>> zenzai_gpu_devices_;
+  bool zenzai_gpu_devices_loaded_ = false;
   std::string custom_keymap_table_;
   std::string custom_roman_table_;
   // base_config_ keeps the original config imported from the file including

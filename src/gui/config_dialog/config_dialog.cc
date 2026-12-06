@@ -30,8 +30,8 @@
 // Qt component of configure dialog for Mozc
 #include "gui/config_dialog/config_dialog.h"
 
+#include <QComboBox>
 #include <QHeaderView>
-#include <QLineEdit>
 #include <QMessageBox>
 #include <QSignalBlocker>
 #include <QTableWidget>
@@ -57,6 +57,7 @@
 #include "gui/base/util.h"
 #include "gui/config_dialog/keymap_editor.h"
 #include "gui/config_dialog/roman_table_editor.h"
+#include "gui/config_dialog/zenzai_gpu_devices.h"
 #include "protocol/config.pb.h"
 #include "session/keymap.h"
 
@@ -279,10 +280,22 @@ ConfigDialog::ConfigDialog()
                    });
 
   QObject::connect(zenzaiUseGpuCheckBox, &QCheckBox::toggled,
-                   zenzaiGpuDeviceLineEdit, &QWidget::setEnabled);
+                   zenzaiGpuDeviceComboBox, &QWidget::setEnabled);
   QObject::connect(zenzaiUseGpuCheckBox, &QCheckBox::toggled,
                    zenzaiGpuDeviceLabel, &QWidget::setEnabled);
-  QObject::connect(zenzaiGpuDeviceLineEdit, &QLineEdit::textChanged, this,
+  QObject::connect(zenzaiUseGpuCheckBox, &QCheckBox::toggled, this,
+                   [this](bool checked) {
+                     if (checked && !zenzai_gpu_devices_loaded_) {
+                       const QString selected_value =
+                           zenzaiGpuDeviceComboBox->currentData().toString();
+                       zenzai_gpu_devices_ = EnumerateZenzaiGpuDevices();
+                       zenzai_gpu_devices_loaded_ = true;
+                       PopulateZenzaiGpuDeviceComboBox(selected_value);
+                     }
+                   });
+  QObject::connect(zenzaiGpuDeviceComboBox, &QComboBox::currentIndexChanged,
+                   this, &ConfigDialog::EnableApplyButton);
+  QObject::connect(zenzaiGpuDeviceComboBox, &QComboBox::editTextChanged, this,
                    &ConfigDialog::EnableApplyButton);
 
   // Event handlers to enable 'Apply' button.
@@ -540,10 +553,56 @@ void ConfigDialog::SetZenzaiUseGpuCheckBox() {
 }
 
 void ConfigDialog::SetZenzaiGpuDeviceField() {
-  zenzaiGpuDeviceLineEdit->setText(QString::fromUtf8(GetZenzaiGpuDevice().c_str()));
   const bool enabled = zenzaiUseGpuCheckBox->isChecked();
-  zenzaiGpuDeviceLineEdit->setEnabled(enabled);
+  if (enabled && !zenzai_gpu_devices_loaded_) {
+    zenzai_gpu_devices_ = EnumerateZenzaiGpuDevices();
+    zenzai_gpu_devices_loaded_ = true;
+  }
+  PopulateZenzaiGpuDeviceComboBox(
+      QString::fromUtf8(GetZenzaiGpuDevice().c_str()));
+  zenzaiGpuDeviceComboBox->setEnabled(enabled);
   zenzaiGpuDeviceLabel->setEnabled(enabled);
+}
+
+void ConfigDialog::PopulateZenzaiGpuDeviceComboBox(
+    const QString& selected_value) {
+  const QSignalBlocker blocker(zenzaiGpuDeviceComboBox);
+  zenzaiGpuDeviceComboBox->clear();
+  zenzaiGpuDeviceComboBox->setEditable(false);
+  zenzaiGpuDeviceComboBox->setToolTip(QString());
+  if (!zenzai_gpu_devices_loaded_) {
+    zenzaiGpuDeviceComboBox->addItem(
+        selected_value.isEmpty() ? QStringLiteral("All GPUs") : selected_value,
+        selected_value);
+    return;
+  }
+  if (!zenzai_gpu_devices_) {
+    zenzaiGpuDeviceComboBox->setEditable(true);
+    zenzaiGpuDeviceComboBox->setEditText(selected_value);
+    zenzaiGpuDeviceComboBox->setToolTip(QStringLiteral(
+        "GPUs could not be detected; the name is not validated."));
+    return;
+  }
+  zenzaiGpuDeviceComboBox->addItem(QStringLiteral("All GPUs"), QString());
+  const auto& devices = *zenzai_gpu_devices_;
+  for (size_t i = 0; i < devices.size(); ++i) {
+    zenzaiGpuDeviceComboBox->addItem(
+        QStringLiteral("%1 (%2)")
+            .arg(QString::fromUtf8(devices[i].description.c_str()),
+                 QString::fromUtf8(devices[i].name.c_str())),
+        QString::fromUtf8(ZenzaiGpuSelectorFor(devices, i).c_str()));
+  }
+  if (selected_value.isEmpty()) {
+    zenzaiGpuDeviceComboBox->setCurrentIndex(0);
+  } else if (const auto index =
+                 ResolveZenzaiGpuSelector(devices, selected_value.toStdString())) {
+    zenzaiGpuDeviceComboBox->setCurrentIndex(static_cast<int>(*index) + 1);
+  } else {
+    zenzaiGpuDeviceComboBox->addItem(
+        QStringLiteral("Not found: %1").arg(selected_value), selected_value);
+    zenzaiGpuDeviceComboBox->setCurrentIndex(
+        zenzaiGpuDeviceComboBox->count() - 1);
+  }
 }
 
 void ConfigDialog::SetTypoCorrectionCheckBox() {
@@ -703,7 +762,11 @@ bool ConfigDialog::GetZenzaiGpuDeviceField() const {
     LOG(ERROR) << "RegCreateKeyExW(Software\\Mozc) failed: " << result;
     return false;
   }
-  const std::wstring value = zenzaiGpuDeviceLineEdit->text().toStdWString();
+  const std::wstring value =
+      (zenzaiGpuDeviceComboBox->isEditable()
+           ? zenzaiGpuDeviceComboBox->currentText().trimmed()
+           : zenzaiGpuDeviceComboBox->currentData().toString())
+          .toStdWString();
   if (value.empty()) {
     result = RegDeleteValueW(key, L"ZenzaiGpuDevice");
     if (result == ERROR_FILE_NOT_FOUND) {
